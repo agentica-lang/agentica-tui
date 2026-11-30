@@ -1,7 +1,7 @@
 ## One task waits for an event while the block draws in 256 colors and true color and places the cursor, then the
 ## block ends with the wait still running: the close must end that wait with an error.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 # Time for the waiting task to be inside its wait before the drawing starts.
 SETTLE_MS = 200

@@ -27,15 +27,15 @@
 ## end
 ## ```
 
-import Bd from "src/backend"
-import Ev from "src/event"
-import Fk from "src/fake"
-import Gr from "src/grid"
-import Pg from "src/program"
-import St from "src/style"
-import Tm from "src/terminal"
-import View from "src/view"
-import Wg from "src/widgets"
+import Bd from "backend"
+import Ev from "event"
+import Fk from "fake"
+import Gr from "grid"
+import Pg from "program"
+import St from "style"
+import Tm from "terminal"
+import View from "view"
+import Wg from "widgets"
 
 export Pg.run
 export Pg.App

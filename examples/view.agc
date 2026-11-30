@@ -2,7 +2,7 @@
 ##
 ## Run it from the repository: `agentica examples/view.agc`.
 
-import TUI from "../tui"
+import TUI from "../src/tui"
 
 enum Msg
   Key(TUI.Event)

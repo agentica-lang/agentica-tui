@@ -1,7 +1,7 @@
 ## The program tests/test_pty.py drives for `TUI.Raw.program`: the app turns the mouse on, q quits it, and the
 ## screen after it must have the mouse off again. Then it writes "back" and waits for q.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 enum Msg
   Key(TUI.Event)

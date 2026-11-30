@@ -1,7 +1,7 @@
 ## A program whose block stops with a runtime error while the terminal is open: `TUI.Raw.open` restores the terminal
 ## and gives the crash as an error.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 def main() -> Void
   case TUI.Raw.open(&crash)

@@ -1,6 +1,6 @@
 ## Opens the terminal while it is open (that open must fail and change nothing), then once more after the close.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 def main() -> Void
   first = TUI.Raw.open(&nested)

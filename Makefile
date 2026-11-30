@@ -2,7 +2,7 @@ AGENTICA ?= agentica
 PYTHON ?= python3
 DART_SASS ?= $(HOME)/.local/opt/dart-sass
 
-SOURCES = tui.agc src/*.agc examples/*.agc tests/*.agc tests/fixtures/*.agc
+SOURCES = src/*.agc examples/*.agc tests/*.agc tests/fixtures/*.agc
 
 .PHONY: check test unit pty site site-serve site-sass
 

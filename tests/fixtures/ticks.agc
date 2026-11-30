@@ -1,7 +1,7 @@
 ## The program tests/test_pty.py drives for ticks under steady input: a tick every 50 ms, and each key counted. q
 ## quits and prints both counts.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 struct Model
   ticks: Int = 0

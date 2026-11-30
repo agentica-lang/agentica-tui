@@ -3,7 +3,7 @@
 ##
 ## Run it from the repository: `agentica examples/box.agc`.
 
-import TUI from "../tui"
+import TUI from "../src/tui"
 
 BOX_WIDTH = 12
 BOX_HEIGHT = 5

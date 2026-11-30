@@ -4,6 +4,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** needs Agentica 0.40.0 or later. `tui.agc` moved to `src/tui.agc`: a package with a `src/` folder resolves `pkg/tui/x` only to `src/x.agc` since 0.40.0, so `import TUI from "pkg/tui/tui"` is unchanged but a root module beside `src/` is `CHECK-IMPORT-IO`.
+- CI runs on Agentica 0.40.0.
+
 ## [0.1.0] - 2026-11-25
 
 ### Added
