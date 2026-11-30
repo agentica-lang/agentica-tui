@@ -1,7 +1,7 @@
 ## The program tests/test_pty.py drives: it draws a ready screen, then shows each event it reads and, once the
 ## terminal is closed, prints them on stdout, one per line. q quits.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 def main() -> Void
   case TUI.Raw.open(&record)

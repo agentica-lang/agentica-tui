@@ -2,7 +2,7 @@
 ## after a key "cafe" with U+0301 on the e, from the grid it drew. Then it tries a cell of two characters, and
 ## prints whether that failed.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 # U+0301 COMBINING ACUTE ACCENT, alone.
 ACUTE = "́"

@@ -5,8 +5,8 @@ A terminal UI package for Agentica, in Agentica alone: the `Terminal` builtin an
 ## Map
 
 ```text
-tui.agc                the public API: re-exports src/; `module Raw` wraps src/terminal.agc, `module Testing`
-                       src/fake.agc
+src/tui.agc            the public API: re-exports the other files of src/; `module Raw` wraps src/terminal.agc,
+                       `module Testing` src/fake.agc
 src/backend.agc        Backend, what the loop needs of a terminal (a record of functions), Modes, render
 src/terminal.agc       the terminal: `Screen` (a value behind one lock), open and close, the cell buffers, the
                        reader of standard input, the resize task, suspend and resume, event waits, the backend
@@ -41,7 +41,7 @@ tests/test_pty.py      end-to-end tests under a pseudo-terminal; drives tests/fi
   has more than 32 items.
 - Load the `agentica-programming` and `agentica-code-guidelines` skills of the Agentica repository before writing
   `.agc` code. Lines are at most 119 characters; `agentica fmt --check` passes.
-- The package API is `tui.agc`: it re-exports the Elm loop, the view tree, events and styles, and its `Raw` block
+- The package API is `src/tui.agc`: it re-exports the Elm loop, the view tree, events and styles, and its `Raw` block
   wraps the terminal by hand (`Screen`, open, draw, events). Input parsing and the bytes of the screen stay pure
   (`input.agc`, `ansi.agc`) so the unit tests run without a terminal.
 - The terminal is standard input and output; the only things taken from the system are `Terminal.raw`,

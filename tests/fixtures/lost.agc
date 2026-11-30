@@ -1,7 +1,7 @@
 ## A task that draws is cancelled while it holds the screen (blocked in a write the terminal does not read yet): the
 ## close must still restore the terminal, and gives an error.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 SETTLE_MS = 1500
 

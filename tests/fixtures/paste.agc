@@ -1,7 +1,7 @@
 ## The program tests/test_pty.py drives for bracketed paste: it shows the size of each paste and each other event on
 ## the top line, and prints them on stdout after the close. q quits.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 def main() -> Void
   case TUI.Raw.open(&record)

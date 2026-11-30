@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  AGENTICA_VERSION: 0.39.1
+  AGENTICA_VERSION: 0.40.0
 
 jobs:
   test:
@@ -22,20 +22,20 @@ jobs:
         include:
           - system: linux-x86_64
             runner: ubuntu-latest
-            archive: agentica-0.39.1-linux-x86_64.tar.gz
-            sha256: c2ce2354068b82858917f049a38d3831f64a71d495b5237785aaf622d6d52725
+            archive: agentica-0.40.0-linux-x86_64.tar.gz
+            sha256: e1a2cf86af96533bafa8825b353515a9e465c16b5769a5db7998be464fa1c281
           - system: macos-arm64
             runner: macos-latest
-            archive: agentica-0.39.1-macos-arm64.tar.gz
-            sha256: a61cbe832373284c2ce91b5645388c7f8a7754df4d28515efc8762581fa29994
+            archive: agentica-0.40.0-macos-arm64.tar.gz
+            sha256: 79b8ab885cf96750ec8ce4b2ab06325e487fde38fdc514d680da035859642522
           - system: macos-x86_64
             runner: macos-15-intel
-            archive: agentica-0.39.1-macos-x86_64.tar.gz
-            sha256: 14d83a7269fb8498526065efba07561f30ece4f79768fdece8360cdd62dc1951
+            archive: agentica-0.40.0-macos-x86_64.tar.gz
+            sha256: 306ad28efc8f84cd7d2215975bd346a789b6559fa69888f1b7fcfed5ab51f683
           - system: windows-x86_64
             runner: windows-2025
-            archive: agentica-0.39.1-windows-x86_64.zip
-            sha256: 32a76c86ef9f1e51114e18b6eb91d83b7502d539c64f7ef8ceb11e0d3d507fd2
+            archive: agentica-0.40.0-windows-x86_64.zip
+            sha256: 19e207dc9c1eafd798537833506dbff722b554f6dd23ce64740db62cdf52354c
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
@@ -63,7 +63,7 @@ jobs:
 
       - name: Check the format
         shell: bash
-        run: agentica fmt --check tui.agc src examples tests
+        run: agentica fmt --check src examples tests
 
       # Linux and macOS: checks every .agc file, runs the unit tests and the pseudo-terminal tests.
       - name: Test
@@ -75,7 +75,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          for file in tui.agc src/*.agc examples/*.agc tests/*.agc tests/fixtures/*.agc; do
+          for file in src/*.agc examples/*.agc tests/*.agc tests/fixtures/*.agc; do
             agentica check "$file" || exit 1
           done
           agentica test tests

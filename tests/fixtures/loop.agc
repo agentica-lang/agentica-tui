@@ -1,7 +1,7 @@
 ## The program tests/test_pty.py drives for `TUI.run`: it counts three ticks of 30 ms and then stops listening to
 ## them; r runs a command, x runs one that crashes, u crashes in `update`, q quits. At the end it prints the model.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 struct Model
   ticks: Int = 0

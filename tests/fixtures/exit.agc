@@ -1,7 +1,7 @@
 ## A program that ends with System.exit while the terminal is open: the end of the run closes the screen, which
 ## restores the terminal.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 def main() -> Void
   case TUI.Raw.open(&leave)

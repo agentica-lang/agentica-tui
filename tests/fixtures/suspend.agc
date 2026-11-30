@@ -3,7 +3,7 @@
 ## shows the line back, and whether a Ctrl+C came meanwhile (waited for when TUI_CHILD_INT is set: the signal comes in
 ## a little after the key). A paste shows its text; q quits.
 
-import TUI from "../../tui"
+import TUI from "../../src/tui"
 
 WAIT_MS = 30_000
 
