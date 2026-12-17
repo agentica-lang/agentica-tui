@@ -74,3 +74,54 @@ end
 A clock adds `Sub.Tick(1000, Msg.Second)` to its subscriptions, and a slow call (a file, a request) is a `Cmd.Run(-> { Msg.Loaded(load()) })`, so the screen keeps answering keys while it runs.
 
 `update`, `view` and `subscriptions` are plain functions, so a test can call them with no terminal ([Tests](tests.md)). `examples/view.agc` is a counter written this way.
+
+## Another kind of UI
+
+The loop does not need a terminal. `pkg/tui/loop` is the same loop, generic over your own view type `V` and event type `E`; it imports nothing else of the package, so a program that imports only it does not compile the terminal. `TUI.run` is this loop with a terminal backend, and `TUI.Step` and `TUI.Cmd` are its types.
+
+- `Loop.App(model:, update:, view:, subscriptions:, cmds:)`: as `TUI.App` without the terminal fields; `view` gives your `V`, and `Loop.Sub.Events` takes your `E`.
+- `Loop.Backend(draw:, next_event:)`: `draw(view, last)` shows a view and gives what it wants kept for the next frame (`last` is none for the first one); `next_event(ms)` waits up to `ms` milliseconds for an event, and gives none when none came or an error when the UI is gone.
+- `Loop.program(backend, app)` runs until `Cmd.Quit` and gives the last model, with the same rules as `TUI.run`.
+- `invalidates` (an event that makes the last frame wrong, such as a resize: the next `draw` gets none) and `suspend` (for `Cmd.Suspend`) are optional fields of `Loop.Backend`; with no `suspend`, `Cmd.Suspend(work)` just waits for `work`.
+
+```agentica
+import Loop from "pkg/tui/loop"
+
+enum Msg
+  Touch(Float)
+end
+
+def update(taps: Int, _msg: Msg) -> Loop.Step[Int, Msg]
+  return Loop.Step(model: taps + 1, cmds: [Loop.Cmd.Quit]) if taps == 2
+
+  Loop.Step(model: taps + 1)
+end
+
+def view(taps: Int) -> String = "#{taps} taps"
+
+def subscriptions(_taps: Int) -> List[Loop.Sub[Msg, Float]] = [Loop.Sub.Events(->(x) { Msg.Touch(x) })]
+
+def draw(text: String, _last: Optional[Int]) -> Result[Int]
+  puts(text)
+  ok(0)
+end
+
+def main() -> Void
+  touches: Channel[Float] = Channel.new(8)
+  _ = touches.send(1.0, 0)
+  _ = touches.send(2.0, 0)
+  _ = touches.send(3.0, 0)
+  backend = Loop.Backend(draw: &draw, next_event: ->(ms) { next_touch(touches, ms) })
+  app = Loop.App(model: 0, update: &update, view: &view, subscriptions: &subscriptions)
+  puts(Loop.program(backend, app))
+end
+
+def next_touch(touches: Channel[Float], ms: Int) -> Result[Optional[Float]]
+  got = touches.recv(ms)
+  return ok(some(got.unwrap!)) if got.ok?
+
+  ok(none)
+end
+```
+
+`next_event` runs in a task of its own, called again and again; the loop stops that task between two calls, so keep a call to about 50 ms or less (it must not wait for ever).

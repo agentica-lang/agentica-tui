@@ -4,6 +4,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `pkg/tui/loop`, the Elm loop for a UI that is not a terminal: `Loop.App`, `Step`, `Cmd`, `Sub`, `Backend` and
+  `program`, generic over the view and the event type. It imports nothing of the terminal: a program that imports only
+  it compiles to about 50 KB, not about 600 KB.
+
+### Changed
+
+- `TUI.run` and `TUI.Raw.program` run on that loop: `TUI.Step` and `TUI.Cmd` are its types, and `TUI.App` and
+  `TUI.Sub` keep the terminal's events and modes. No program changes.
+
 ## [0.2.0] - 2026-11-30
 
 Needs Agentica 0.40.0 or later.
