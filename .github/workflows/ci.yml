@@ -16,6 +16,8 @@ jobs:
     name: test (${{ matrix.system }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    # GitHub often has no macOS arm64 machine free: that job never fails the run.
+    continue-on-error: ${{ matrix.system == 'macos-arm64' }}
     strategy:
       fail-fast: false
       matrix:
