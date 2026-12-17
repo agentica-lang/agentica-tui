@@ -8,10 +8,10 @@ enum Cmd[Msg]
   Run(Fn[Msg])
   ## Gives the backend's screen to another program while the function runs (`Backend.suspend`), then takes it again,
   ## and gives the message to `update`, after the events the backend gives back. The loop waits for the function: it
-  ## updates and draws nothing meanwhile, and the next draw starts from nothing. `next_event` is still called, and what
-  ## it gives reaches `update` before the message of the function: a backend with a `suspend` gives no event while
-  ## its screen is away. A crash in the function ends the loop with an error once the screen is taken again. A
-  ## backend with no `suspend` just waits for the function.
+  ## updates and draws nothing meanwhile, and the next draw starts from nothing. `next_event` is still called: the
+  ## events that wait when the function ends (the first 1,024) reach `update` before its message, and the rest after
+  ## it. A backend with a `suspend` gives no event while its screen is away. A crash in the function ends the loop
+  ## with an error once the screen is taken again. A backend with no `suspend` just waits for the function.
   Suspend(Fn[Msg])
   ## Ends the loop.
   Quit
@@ -68,7 +68,8 @@ def program[M, Msg, V, E, S](backend: Backend[V, E, S], app: App[M, Msg, V, E]) 
   result = Task.await(Task.spawn do loop(backend, app, inbox) end)
   # Not a cancel: the reader ends its wait and stops by itself, so that it takes no event after the loop.
   stop.close
-  # A reader that waits to send into a full inbox, and a command that is still running, end at once.
+  # A reader that waits to send into a full inbox ends at once, and a command that is still running has its message
+  # dropped: its work is not cancelled.
   inbox.close
   Task.await(reader)
   result
@@ -78,7 +79,8 @@ private
 
 # Messages that wait for `update` before senders wait.
 INBOX = 1024
-SEND_MS = 60_000
+# How long a send waits for room before it checks again that the inbox is open.
+SEND_MS = 100
 # How long the reader waits for an event before it checks that the loop still runs.
 READ_MS = 50
 # The shortest tick period.
@@ -188,7 +190,16 @@ def run_work[Msg, E](work: Fn[Msg], inbox: Channel[Input[Msg, E]]) -> Void
     error(e) -> Input.Failed(e.message)
   end
 
-  _ = inbox.send(input, SEND_MS)
+  deliver(inbox, input)
+end
+
+# Puts the input in the inbox, waiting while the loop is busy and the inbox is full. It ends when the input is in or
+# the inbox is closed (a send to a closed inbox fails at once, so it never spins); SEND_MS only sets how often
+# it looks.
+def deliver[Msg, E](inbox: Channel[Input[Msg, E]], input: Input[Msg, E]) -> Void
+  while not inbox.closed?
+    break if inbox.send(input, SEND_MS).ok?
+  end
 end
 
 # A crash in `next_event` comes back as a failure of the loop, as the reader cannot tell it itself.
@@ -197,7 +208,7 @@ def read_events[V, E, S, Msg](backend: Backend[V, E, S], inbox: Channel[Input[Ms
   return if outcome.ok?
 
   input: Input[Msg, E] = Input.Failed(outcome.message)
-  _ = inbox.send(input, SEND_MS)
+  deliver(inbox, input)
 end
 
 def reading[V, E, S, Msg](
@@ -209,13 +220,13 @@ def reading[V, E, S, Msg](
     case backend.next_event.call(READ_MS)
       ok(found) ->
         case found
-          some(event) -> _ = inbox.send(Input.Event(event), SEND_MS)
+          some(event) -> deliver(inbox, Input.Event(event))
           none -> next
         end
 
       error(e) ->
         input: Input[Msg, E] = Input.Failed(e.message)
-        _ = inbox.send(input, SEND_MS)
+        deliver(inbox, input)
         return ok()
     end
   end

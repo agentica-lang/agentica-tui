@@ -16,10 +16,12 @@ Needs Agentica 0.40.0 or later.
 
 ### Fixed
 
-- When 1,024 messages were waiting, the 1,025th was taken and lost (a key, a tick message or a command's message).
+- When 1,024 messages were waiting, the 1,025th was taken and lost (a key or a command's message).
 - A message could be lost, and the program end with "channel: timed out" after 60 s, when a `Cmd.Suspend` ended while
   the 1,024 places for waiting messages were full: its message and the `Resize` that follows it no longer go through
   that queue.
+- A message or a failure that waited 60 s for room in a full queue was dropped, and `program` might never learn that
+  the UI was gone; it now waits until the loop takes it or the program ends.
 - A program that ended while input kept coming could wait up to 60 s for the end; it now ends at once.
 - A crash in the backend's `next_event` halted the caller of `program`; it is now an error of `program`.
 

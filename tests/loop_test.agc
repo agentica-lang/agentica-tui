@@ -66,6 +66,13 @@ def main() -> Void
       app = app(cmds: [Loop.Cmd.Suspend(-> { filled_then_done(ui) })])
       Test.eq(Loop.program(backend(ui), app), ok(1124))
     end,
+    Test.test("an event that waits longer than the loop's send timeout for room in the inbox is not lost") do
+      ui = new_ui()
+      try sent(ui, (1..1100).to_a.map { |_n| 1 } + [0])
+      # The suspend lasts longer than a send of the reader waits (100 ms), with the inbox full.
+      cmds = [Loop.Cmd.Suspend(&slow_touch)]
+      Test.eq(Loop.program(backend(ui), app(cmds: cmds)), ok(2100))
+    end,
     Test.test("every event is taken: none is lost when a round takes a full inbox") do
       ui = new_ui()
       try sent(ui, (1..BACKLOG).to_a.map { |_n| 1 } + [0])
@@ -186,6 +193,11 @@ end
 def crashed_draw(_view: String, _last: Optional[Int]) -> Result[Int]
   empty: List[Int] = []
   ok(empty[0])
+end
+
+def slow_touch() -> Msg
+  Task.sleep(400)
+  Msg.Touch(1000)
 end
 
 def late_done() -> Msg
