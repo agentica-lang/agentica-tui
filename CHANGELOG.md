@@ -14,6 +14,15 @@ Needs Agentica 0.40.0 or later.
   `program`, generic over the view and the event type. It imports nothing of the terminal: a program that imports only
   it compiles to about 50 KB, not about 600 KB.
 
+### Fixed
+
+- When 1,024 messages were waiting, the 1,025th was taken and lost (a key, a tick message or a command's message).
+- A message could be lost, and the program end with "channel: timed out" after 60 s, when a `Cmd.Suspend` ended while
+  the 1,024 places for waiting messages were full: its message and the `Resize` that follows it no longer go through
+  that queue.
+- A program that ended while input kept coming could wait up to 60 s for the end; it now ends at once.
+- A crash in the backend's `next_event` halted the caller of `program`; it is now an error of `program`.
+
 ### Changed
 
 - `TUI.run` and `TUI.Raw.program` run on that loop: `TUI.Step` and `TUI.Cmd` are its types, and `TUI.App` and

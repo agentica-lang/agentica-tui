@@ -82,7 +82,7 @@ The loop does not need a terminal. `pkg/tui/loop` is the same loop, generic over
 - `Loop.App(model:, update:, view:, subscriptions:, cmds:)`: as `TUI.App` without the terminal fields; `view` gives your `V`, and `Loop.Sub.Events` takes your `E`.
 - `Loop.Backend(draw:, next_event:)`: `draw(view, last)` shows a view and gives what it wants kept for the next frame (`last` is none for the first one); `next_event(ms)` waits up to `ms` milliseconds for an event, and gives none when none came or an error when the UI is gone.
 - `Loop.program(backend, app)` runs until `Cmd.Quit` and gives the last model, with the same rules as `TUI.run`.
-- `invalidates` (an event that makes the last frame wrong, such as a resize: the next `draw` gets none) and `suspend` (for `Cmd.Suspend`) are optional fields of `Loop.Backend`; with no `suspend`, `Cmd.Suspend(work)` just waits for `work`.
+- `invalidates` (an event that makes the last frame wrong, such as a resize: the next `draw` gets none) and `suspend` (for `Cmd.Suspend`) are optional fields of `Loop.Backend`; with no `suspend`, `Cmd.Suspend(work)` just waits for `work`. Either way the loop updates and draws nothing while `work` runs, but `next_event` is still called, and what it gives reaches `update` before the message of `work`; a backend with a `suspend` must give no event while its screen is away, as the terminal does.
 
 ```agentica
 import Loop from "pkg/tui/loop"

@@ -7,9 +7,11 @@ enum Cmd[Msg]
   ## Calls the function in a task of its own and gives the message it returns to `update`.
   Run(Fn[Msg])
   ## Gives the backend's screen to another program while the function runs (`Backend.suspend`), then takes it again,
-  ## and gives the message to `update`, after the events the backend gives back. The loop waits for it: no event and
-  ## no tick comes meanwhile, and the next draw starts from nothing. A crash in the function ends the loop with an
-  ## error once the screen is taken again. A backend with no `suspend` just waits for the function.
+  ## and gives the message to `update`, after the events the backend gives back. The loop waits for the function: it
+  ## updates and draws nothing meanwhile, and the next draw starts from nothing. `next_event` is still called, and what
+  ## it gives reaches `update` before the message of the function: a backend with a `suspend` gives no event while
+  ## its screen is away. A crash in the function ends the loop with an error once the screen is taken again. A
+  ## backend with no `suspend` just waits for the function.
   Suspend(Fn[Msg])
   ## Ends the loop.
   Quit
@@ -66,6 +68,8 @@ def program[M, Msg, V, E, S](backend: Backend[V, E, S], app: App[M, Msg, V, E]) 
   result = Task.await(Task.spawn do loop(backend, app, inbox) end)
   # Not a cancel: the reader ends its wait and stops by itself, so that it takes no event after the loop.
   stop.close
+  # A reader that waits to send into a full inbox, and a command that is still running, end at once.
+  inbox.close
   Task.await(reader)
   result
 end
@@ -97,6 +101,9 @@ def loop[M, Msg, V, E, S](
   shown: Optional[S] = none
   # When each tick period is due next, by period.
   dues: Map[Int, Int] = {}
+  # What a suspend gives back: it joins the inputs that wait, and never goes through the inbox, which only this task
+  # takes from.
+  carried: List[Input[Msg, E]] = []
   while true
     return ok(step.model) if step.cmds.any?(&quit?)
 
@@ -104,7 +111,8 @@ def loop[M, Msg, V, E, S](
     for cmd in step.cmds
       case cmd
         Cmd.Suspend(work) ->
-          try run_suspended(backend, work, inbox)
+          back = try run_suspended(backend, work)
+          carried = carried + back
           shown = none
         _ -> next
       end
@@ -114,7 +122,8 @@ def loop[M, Msg, V, E, S](
     shown = some(drawn)
     subs = app.subscriptions.call(step.model)
     dues = scheduled(subs, dues, Time.monotonic_ms())
-    inputs = pending(inbox, dues, Time.monotonic_ms())
+    inputs = pending(inbox, dues, Time.monotonic_ms(), carried)
+    carried = []
     for input in inputs
       case input
         Input.Failed(message) -> return error(message)
@@ -146,13 +155,8 @@ def start[Msg, E](cmds: List[Cmd[Msg]], inbox: Channel[Input[Msg, E]]) -> Void
   end
 end
 
-# The screen is taken again whatever the work does. The events the backend gives back, then the work's message, wait
-# in the inbox for the next round of the loop.
-def run_suspended[V, E, S, Msg](
-  backend: Backend[V, E, S],
-  work: Fn[Msg],
-  inbox: Channel[Input[Msg, E]],
-) -> Result[Void]
+# The screen is taken again whatever the work does. Gives the events the backend gives back, then the work's message.
+def run_suspended[V, E, S, Msg](backend: Backend[V, E, S], work: Fn[Msg]) -> Result[List[Input[Msg, E]]]
   take_back = try given_away(backend)
   outcome = Task.await(Task.spawn do ok(work.call()) end)
   taken = take_back.call()
@@ -166,12 +170,8 @@ def run_suspended[V, E, S, Msg](
   end
 
   # The error case returned above.
-  msg = outcome.unwrap!
-  for event in taken.unwrap!
-    try inbox.send(Input.Event(event), SEND_MS)
-  end
-
-  inbox.send(Input.App(msg), SEND_MS)
+  inputs: List[Input[Msg, E]] = taken.unwrap!.map { |event| Input.Event(event) }
+  ok(inputs.push(Input.App(outcome.unwrap!)))
 end
 
 def given_away[V, E, S](backend: Backend[V, E, S]) -> Result[Fn[Result[List[E]]]]
@@ -191,7 +191,20 @@ def run_work[Msg, E](work: Fn[Msg], inbox: Channel[Input[Msg, E]]) -> Void
   _ = inbox.send(input, SEND_MS)
 end
 
+# A crash in `next_event` comes back as a failure of the loop, as the reader cannot tell it itself.
 def read_events[V, E, S, Msg](backend: Backend[V, E, S], inbox: Channel[Input[Msg, E]], stop: Channel[Bool]) -> Void
+  outcome = Task.await(Task.spawn do reading(backend, inbox, stop) end)
+  return if outcome.ok?
+
+  input: Input[Msg, E] = Input.Failed(outcome.message)
+  _ = inbox.send(input, SEND_MS)
+end
+
+def reading[V, E, S, Msg](
+  backend: Backend[V, E, S],
+  inbox: Channel[Input[Msg, E]],
+  stop: Channel[Bool],
+) -> Result[Void]
   while not stop.closed?
     case backend.next_event.call(READ_MS)
       ok(found) ->
@@ -203,26 +216,40 @@ def read_events[V, E, S, Msg](backend: Backend[V, E, S], inbox: Channel[Input[Ms
       error(e) ->
         input: Input[Msg, E] = Input.Failed(e.message)
         _ = inbox.send(input, SEND_MS)
-        return
+        return ok()
     end
   end
+
+  ok()
 end
 
-# The inputs that wait, or the first that comes before the next tick is due (none when it comes first).
-def pending[Msg, E](inbox: Channel[Input[Msg, E]], dues: Map[Int, Int], now: Int) -> List[Input[Msg, E]]
+# The inputs that wait (at most INBOX), or the first that comes before the next tick is due (none when it comes first),
+# then the carried ones, which do not wait.
+def pending[Msg, E](
+  inbox: Channel[Input[Msg, E]],
+  dues: Map[Int, Int],
+  now: Int,
+  carried: List[Input[Msg, E]],
+) -> List[Input[Msg, E]]
   wait = IDLE_MS
   for due in dues.values
     wait = [wait, due - now].min.unwrap!
   end
 
+  if not carried.empty?
+    wait = 0
+  end
+
   inputs: List[Input[Msg, E]] = []
   got = inbox.recv([wait, 0].max.unwrap!)
-  while got.ok? and inputs.size < INBOX
+  while got.ok?
     inputs = inputs.push(got.unwrap!)
+    break if inputs.size >= INBOX
+
     got = inbox.recv(0)
   end
 
-  inputs
+  inputs + carried
 end
 
 def messages[Msg, E](input: Input[Msg, E], subs: List[Sub[Msg, E]]) -> List[Msg]

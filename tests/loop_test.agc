@@ -2,6 +2,10 @@ import Loop from "../src/loop"
 
 WAIT_MS = 5000
 WAITING = 1000
+# The inbox of the loop holds 1024 messages; the reader holds one more in its blocked send.
+INBOX_AND_ONE = 1025
+BACKLOG = 3000
+SOON_MS = 5000
 
 # A UI that is not a terminal: the view is a String, an event is a touch (an Int), and what `draw` keeps is the number
 # of frames drawn. The frames, the calls of `next_event` and the touches are channels the test reads and writes.
@@ -54,6 +58,46 @@ def main() -> Void
       try Test.eq(Loop.program(backend(ui).with(next_event: &failed_read), app()), error("gone"))
       reader_stopped(ui)
     end,
+    Test.test(
+      "a suspend with no hook keeps the events that fill the inbox meanwhile, and gives them before its message",
+    ) do
+      ui = new_ui()
+      try sent(ui, (1..1100).to_a.map { |_n| 1 })
+      app = app(cmds: [Loop.Cmd.Suspend(-> { filled_then_done(ui) })])
+      Test.eq(Loop.program(backend(ui), app), ok(1124))
+    end,
+    Test.test("every event is taken: none is lost when a round takes a full inbox") do
+      ui = new_ui()
+      try sent(ui, (1..BACKLOG).to_a.map { |_n| 1 } + [0])
+      gated = backend(ui).with(draw: ->(view: String, last: Optional[Int]) { drawn_when_filled(ui, view, last) })
+      Test.eq(Loop.program(gated, app()), ok(BACKLOG))
+    end,
+    Test.test(
+      "the end comes soon when the reader is blocked on a full inbox, and a command still running ends quietly",
+    ) do
+      ui = new_ui()
+      # The quit is slow, so that the reader fills the inbox again before the loop ends.
+      try sent(ui, [-2] + (1..BACKLOG).to_a.map { |_n| 1 })
+      gated = backend(ui).with(draw: ->(view: String, last: Optional[Int]) { drawn_when_filled(ui, view, last) })
+      started = Time.monotonic_ms()
+      try Test.eq(Loop.program(gated, app(cmds: [Loop.Cmd.Run(&late_done)])), ok(0))
+      try Test.assert(
+        Time.monotonic_ms() - started < SOON_MS,
+        "the loop took #{Time.monotonic_ms() - started} ms to end",
+      )
+
+      Task.sleep(150)
+      ok()
+    end,
+    Test.test("a crash in next_event or in draw is an error of program") do
+      ui = new_ui()
+      read = Loop.program(backend(ui).with(next_event: &crashed_read), app())
+      try Test.assert(not read.ok?, "a crash in next_event is an error")
+      try reader_stopped(ui)
+      draw = Loop.program(backend(ui).with(draw: &crashed_draw), app())
+      try Test.assert(not draw.ok?, "a crash in draw is an error")
+      reader_stopped(ui)
+    end,
     Test.test("a crash in view is an error") do
       ui = new_ui()
       crash = ->(_sum: Int) { crashing_view() }
@@ -75,11 +119,17 @@ def update(sum: Int, msg: Msg) -> Loop.Step[Int, Msg]
   case msg
     Msg.Touch(0) -> Loop.Step(model: sum, cmds: [Loop.Cmd.Quit])
     Msg.Touch(-1) -> Loop.Step(model: crashed(sum))
+    Msg.Touch(-2) -> Loop.Step(model: lingered(sum), cmds: [Loop.Cmd.Quit])
     Msg.Touch(n) -> Loop.Step(model: sum + n)
     Msg.Tick if sum == 2 -> Loop.Step(model: 3, cmds: [Loop.Cmd.Quit])
     Msg.Tick -> Loop.Step(model: sum + 1)
     Msg.Done -> Loop.Step(model: sum + 100, cmds: [Loop.Cmd.Quit])
   end
+end
+
+def lingered(sum: Int) -> Int
+  Task.sleep(100)
+  sum
 end
 
 def crashed(sum: Int) -> Int
@@ -104,7 +154,7 @@ def app(subs: List[Loop.Sub[Msg, Int]] = [], cmds: List[Loop.Cmd[Msg]] = []) -> 
   )
 end
 
-def new_ui() -> Ui = Ui(touches: Channel.new(2048), frames: Channel.new(2048), reads: Channel.new(65_536))
+def new_ui() -> Ui = Ui(touches: Channel.new(4096), frames: Channel.new(2048), reads: Channel.new(65_536))
 
 def backend(ui: Ui) -> Loop.Backend[String, Int, Int]
   Loop.Backend(
@@ -125,6 +175,45 @@ def read(ui: Ui, ms: Int) -> Result[Optional[Int]]
   return ok(some(got.unwrap!)) if got.ok?
 
   ok(none)
+end
+
+def crashed_read(_ms: Int) -> Result[Optional[Int]]
+  empty: List[Int] = []
+  # Past the end: RUNTIME-INDEX-OUT-OF-RANGE.
+  ok(some(empty[0]))
+end
+
+def crashed_draw(_view: String, _last: Optional[Int]) -> Result[Int]
+  empty: List[Int] = []
+  ok(empty[0])
+end
+
+def late_done() -> Msg
+  Task.sleep(100)
+  Msg.Done
+end
+
+# The reader has read what fills the inbox: it blocks in a send that waits for room.
+def filled(ui: Ui) -> Void
+  reads = 0
+  while reads < INBOX_AND_ONE
+    reads = reads + drained(ui.reads).size
+    Task.sleep(1)
+  end
+end
+
+def filled_then_done(ui: Ui) -> Msg
+  filled(ui)
+  Msg.Done
+end
+
+# The first frame waits until the inbox is full, so that the next round takes a full inbox.
+def drawn_when_filled(ui: Ui, view: String, last: Optional[Int]) -> Result[Int]
+  if last.none?
+    filled(ui)
+  end
+
+  drawn(ui, view, last)
 end
 
 def failed_draw(_view: String, _last: Optional[Int]) -> Result[Int] = error("draw failed")
