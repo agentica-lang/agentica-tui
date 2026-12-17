@@ -12,7 +12,7 @@ and runs the unit tests only: the terminal is not tested there. Add the release 
 
 ```toml
 [dependencies]
-tui = { git = "https://github.com/agentica-lang/agentica-tui", tag = "0.2.0" }
+tui = { git = "https://github.com/agentica-lang/agentica-tui", tag = "0.3.0" }
 ```
 
 ## Example

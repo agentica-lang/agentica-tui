@@ -18,11 +18,15 @@ src/style.agc          Color, Attr, Style, OutputMode (pure)
 src/view.agc           the view tree and its layout into cells (pure)
 src/grid.agc           Grid, a screen as a value, and diff (pure)
 src/widgets.agc        table, the lines of a table built from the tree (pure)
-src/program.agc        the Elm loop: App, Step, Cmd, Sub, run and program
+src/loop.agc           the Elm loop for any UI: App, Step, Cmd, Sub, Backend and program, generic over the view and the
+                       event; imports no other file of src/
+src/program.agc        the loop on a terminal: its App and Sub, run and program, which set the modes and give
+                       src/loop.agc a Backend made from a terminal backend
 examples/              the demos (box.agc, view.agc)
 site/                  the docs site (Hugo): content/ has the user guide, one topic per page, assets/images/ the
                        screenshots; the look comes from themes/docs-theme (a submodule); `make site` builds it
-tests/*_test.agc       unit tests of the pure helpers; program_test runs the loop on the fake backend
+tests/*_test.agc       unit tests of the pure helpers; program_test runs the terminal's loop on the fake backend, loop_test
+                       the loop with a view and an event of its own
 tests/test_pty.py      end-to-end tests under a pseudo-terminal; drives tests/fixtures/*.agc and the demo
 ```
 
@@ -44,6 +48,10 @@ tests/test_pty.py      end-to-end tests under a pseudo-terminal; drives tests/fi
 - The package API is `src/tui.agc`: it re-exports the Elm loop, the view tree, events and styles, and its `Raw` block
   wraps the terminal by hand (`Screen`, open, draw, events). Input parsing and the bytes of the screen stay pure
   (`input.agc`, `ansi.agc`) so the unit tests run without a terminal.
+- The Elm loop (the commands, the ticks, the reading of events) is in `src/loop.agc` only, and imports no other file of
+  `src/`: a UI that is not a terminal imports `pkg/tui/loop` and does not compile the terminal. `src/program.agc` adds
+  what is the terminal's (the modes, the cursor, the grid that `render` diffs) and never copies the loop. `tui.agc` does
+  not re-export it. Compile a program that imports only `loop` when you change it.
 - The terminal is standard input and output; the only things taken from the system are `Terminal.raw`,
   `Terminal.size`, `Terminal.tty?` and `System.Signal.Winch`. No `extern`, no native code.
 - Every change of the `Screen` goes through the lock of `src/terminal.agc` (`locked`, `drawing`), and a wait never

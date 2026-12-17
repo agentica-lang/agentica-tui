@@ -4,6 +4,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+Needs Agentica 0.40.0 or later.
+
+### Added
+
+- `pkg/tui/loop`, the Elm loop for a UI that is not a terminal: `Loop.App`, `Step`, `Cmd`, `Sub`, `Backend` and
+  `program`, generic over the view and the event type. It imports nothing of the terminal: a program that imports only
+  it compiles to about 50 KB, not about 600 KB.
+
+### Fixed
+
+- When 1,024 messages were waiting, the 1,025th was taken and lost (a key or a command's message).
+- A message could be lost, and the program end with "channel: timed out" after 60 s, when a `Cmd.Suspend` ended while
+  the 1,024 places for waiting messages were full: its message and the `Resize` that follows it no longer go through
+  that queue.
+- A message or a failure that waited 60 s for room in a full queue was dropped, and `program` might never learn that
+  the UI was gone; it now waits until the loop takes it or the program ends.
+- A program that ended while input kept coming could wait up to 60 s for the end; it now ends at once.
+- A crash in the backend's `next_event` halted the caller of `program`; it is now an error of `program`.
+
+### Changed
+
+- `TUI.run` and `TUI.Raw.program` run on that loop: `TUI.Step` and `TUI.Cmd` are its types, and `TUI.App` and
+  `TUI.Sub` keep the terminal's events and modes. No program changes.
+
 ## [0.2.0] - 2026-11-30
 
 Needs Agentica 0.40.0 or later.

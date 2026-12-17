@@ -8,7 +8,7 @@ agentica-tui is a terminal UI library for [Agentica](https://www.agentica-lang.c
 It needs Agentica 0.40.0 or later and a terminal that takes VT sequences. CI runs the unit tests and the pseudo-terminal tests on Linux x86_64, macOS arm64 and macOS x86_64; on Windows x86_64 it checks the code and runs the unit tests only, and the terminal is not tested there. Add the package at its release tag.
 
 ```sh
-agentica add tui https://github.com/agentica-lang/agentica-tui --tag 0.2.0
+agentica add tui https://github.com/agentica-lang/agentica-tui --tag 0.3.0
 ```
 
 A counter: `+` and `-` change it, `q` quits.
