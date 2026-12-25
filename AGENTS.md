@@ -25,8 +25,8 @@ src/program.agc        the loop on a terminal: its App and Sub, run and program,
 examples/              the demos (box.agc, view.agc)
 site/                  the docs site (Hugo): content/ has the user guide, one topic per page, assets/images/ the
                        screenshots; the look comes from themes/docs-theme (a submodule); `make site` builds it
-tests/*_test.agc       unit tests of the pure helpers; program_test runs the terminal's loop on the fake backend (the tests
-                       of the loop itself are in the package elm-loop)
+tests/*_test.agc       unit tests of the pure helpers; program_test runs the terminal's loop on the fake backend (the
+                       tests of the loop itself are in the package elm-loop)
 tests/test_pty.py      end-to-end tests under a pseudo-terminal; drives tests/fixtures/*.agc and the demo
 ```
 
@@ -52,9 +52,10 @@ tests/test_pty.py      end-to-end tests under a pseudo-terminal; drives tests/fi
   wraps the terminal by hand (`Screen`, open, draw, events). Input parsing and the bytes of the screen stay pure
   (`input.agc`, `ansi.agc`) so the unit tests run without a terminal.
 - The Elm loop (the commands, the ticks, the reading of events) is the package `elm-loop` of `agentica-lang/packages`,
-  pinned by tag: change it there. `src/loop.agc` only re-exports it, and imports no other file of `src/`: a UI that is not a terminal imports `pkg/tui/loop` and does not compile the terminal. `src/program.agc` adds
-  what is the terminal's (the modes, the cursor, the grid that `render` diffs) and never copies the loop. `tui.agc` does
-  not re-export it. Compile a program that imports only `loop` when you change it.
+  pinned by tag: change it there. `src/loop.agc` only re-exports it, and imports no other file of `src/`: a UI that is
+  not a terminal imports `pkg/tui/loop` and does not compile the terminal. `src/program.agc` adds what is the
+  terminal's (the modes, the cursor, the grid that `render` diffs) and never copies the loop. `tui.agc` does not
+  re-export it. Compile a program that imports only `loop` when you change it.
 - The terminal is standard input and output; the only things taken from the system are `Terminal.raw`,
   `Terminal.size`, `Terminal.tty?` and `System.Signal.Winch`. No `extern`, no native code.
 - Every change of the `Screen` goes through the lock of `src/terminal.agc` (`locked`, `drawing`), and a wait never
