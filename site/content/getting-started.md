@@ -12,7 +12,7 @@ agentica-tui needs Agentica 0.40.0 or later, and standard input and output on a 
 agentica add tui https://github.com/agentica-lang/agentica-tui --tag 0.3.0
 ```
 
-That writes the line of `agentica.toml` and the entry of `agentica.lock`, and puts the package in `deps/`. The package is Agentica alone: no C compiler is needed.
+That writes the line of `agentica.toml` and the lock in `agentica.lock`, and puts the package, with those it needs, in `deps/`. The package is Agentica alone: no C compiler is needed.
 
 ## A first program
 
