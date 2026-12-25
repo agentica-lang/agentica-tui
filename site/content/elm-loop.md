@@ -77,7 +77,7 @@ A clock adds `Sub.Tick(1000, Msg.Second)` to its subscriptions, and a slow call 
 
 ## Another kind of UI
 
-The loop does not need a terminal. `pkg/tui/loop` is the same loop, generic over your own view type `V` and event type `E`; it imports nothing else of the package, so a program that imports only it does not compile the terminal. `TUI.run` is this loop with a terminal backend, and `TUI.Step` and `TUI.Cmd` are its types.
+The loop does not need a terminal. `pkg/tui/loop` is the same loop, generic over your own view type `V` and event type `E`. It gives the names of the package [elm-loop](https://www.agentica-lang.com/packages/elm-loop/), which a UI that needs no terminal can use without this one; it imports nothing else of agentica-tui, so a program that imports only it does not compile the terminal. `TUI.run` is this loop with a terminal backend, and `TUI.Step` and `TUI.Cmd` are its types.
 
 - `Loop.App(model:, update:, view:, subscriptions:, cmds:)`: as `TUI.App` without the terminal fields; `view` gives your `V`, and `Loop.Sub.Events` takes your `E`.
 - `Loop.Backend(draw:, next_event:)`: `draw(view, last)` shows a view and gives what it wants kept for the next frame (`last` is none for the first one); `next_event(ms)` waits up to `ms` milliseconds for an event, and gives none when none came or an error when the UI is gone.

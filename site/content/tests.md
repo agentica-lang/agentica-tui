@@ -5,6 +5,7 @@ description: The test suites, and how to test a view or a program without a term
 ---
 
 ```sh
+agentica install   # once: fetches the package elm-loop into deps/
 make test AGENTICA=/path/to/agentica
 ```
 

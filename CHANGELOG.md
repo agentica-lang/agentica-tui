@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Elm loop is now the package `elm-loop` of `agentica-lang/packages`, the first dependency of this one.
+  `pkg/tui/loop` gives the same names, and no program changes. A project that also names `elm-loop` needs the same tag,
+  `elm-loop-0.1.0`: another one is a `PKG-SOURCE-CONFLICT`.
+
 ## [0.3.0] - 2026-12-17
 
 Needs Agentica 0.40.0 or later.

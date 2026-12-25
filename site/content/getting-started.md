@@ -12,7 +12,7 @@ agentica-tui needs Agentica 0.40.0 or later, and standard input and output on a 
 agentica add tui https://github.com/agentica-lang/agentica-tui --tag 0.3.0
 ```
 
-That writes the line of `agentica.toml` and the entry of `agentica.lock`, and puts the package in `deps/`. The package is Agentica alone: no C compiler is needed.
+That writes the line of `agentica.toml` and the lock in `agentica.lock`, and puts the package, with those it needs, in `deps/`. The package is Agentica alone: no C compiler is needed.
 
 ## A first program
 
@@ -47,9 +47,10 @@ A runtime error in the app comes back as `error("task crashed: ...")` after the 
 agentica hello.agc
 ```
 
-The program needs a real terminal: `TUI.run` fails when there is none. From a clone of this repository, the examples run the same way:
+The program needs a real terminal: `TUI.run` fails when there is none. From a clone of this repository, the examples run the same way, once `agentica install` has fetched the package they need:
 
 ```sh
+agentica install
 agentica examples/view.agc   # a counter in a box; + and - count, q quits
 agentica examples/box.agc    # by hand with TUI.Raw: a box that moves with the arrows or a click; q quits
 ```
