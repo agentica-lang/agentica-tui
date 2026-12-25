@@ -63,6 +63,10 @@ jobs:
       - run: agentica --version
         shell: bash
 
+      - name: Install the dependencies
+        shell: bash
+        run: agentica install
+
       - name: Check the format
         shell: bash
         run: agentica fmt --check src examples tests

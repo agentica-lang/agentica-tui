@@ -47,9 +47,10 @@ A runtime error in the app comes back as `error("task crashed: ...")` after the 
 agentica hello.agc
 ```
 
-The program needs a real terminal: `TUI.run` fails when there is none. From a clone of this repository, the examples run the same way:
+The program needs a real terminal: `TUI.run` fails when there is none. From a clone of this repository, the examples run the same way, once `agentica install` has fetched the package they need:
 
 ```sh
+agentica install
 agentica examples/view.agc   # a counter in a box; + and - count, q quits
 agentica examples/box.agc    # by hand with TUI.Raw: a box that moves with the arrows or a click; q quits
 ```

@@ -4,3 +4,6 @@ agentica = "0.40.0"
 
 [style]
 blank_line_after_end = true
+
+[dependencies]
+elm-loop = { git = "https://github.com/agentica-lang/packages", tag = "elm-loop-0.1.0", subdir = "elm-loop" }
